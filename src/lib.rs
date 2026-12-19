@@ -78,9 +78,25 @@ mod tests {
         // Handle 0 is the "no alert" sentinel in ntsync_wait_args.alert, so it
         // must never be handed out: slot 0 is reserved at region init.
         let h = create_event(false, false).unwrap();
-        assert_ne!(h & ((1 << 14) - 1), 0);
+        assert_ne!(h & SLOT_MASK, 0);
         assert!(!close(0));
         assert!(close(h));
+    }
+
+    #[test]
+    fn holds_more_objects_than_a_large_game_creates() {
+        setup();
+        let handles: Vec<u32> = (0..40_000)
+            .map(|i| create_semaphore(0, 1).unwrap_or_else(|e| panic!("object {i}: {e:?}")))
+            .collect();
+        let distinct: std::collections::HashSet<_> = handles.iter().collect();
+        assert_eq!(distinct.len(), handles.len());
+        for &h in &handles {
+            sem_release(h, 1).unwrap();
+        }
+        for h in handles {
+            assert!(close(h));
+        }
     }
 
     #[test]
@@ -339,7 +355,7 @@ mod tests {
         // to the slot we just freed (a new index per step, the previous one
         // closed again).
         let mut fresh = 0;
-        for _ in 0..20000 {
+        for _ in 0..=SLOT_MASK {
             let h = create_event(false, false).unwrap();
             if h & SLOT_MASK == stale & SLOT_MASK {
                 fresh = h;

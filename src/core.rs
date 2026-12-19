@@ -40,10 +40,10 @@ use std::time::Duration;
 pub const MAX_WAIT_COUNT: usize = 64;
 
 const MAGIC: u64 = 0x6E7473796E635F75; // "ntsyc_u"
-const VERSION: u32 = 10;
-const SLOT_COUNT: u32 = 16384;
+const VERSION: u32 = 11;
+const SLOT_COUNT: u32 = 65536;
 const NODE_COUNT: u32 = 8192;
-const INDEX_BITS: u32 = 14; // log2(SLOT_COUNT)
+const INDEX_BITS: u32 = SLOT_COUNT.trailing_zeros();
 const INDEX_MASK: u32 = (1 << INDEX_BITS) - 1;
 const NIL: u32 = u32::MAX;
 
@@ -692,7 +692,7 @@ unsafe fn try_open_and_map(c_path: &CString) -> Result<Region, i32> {
     if need_init {
         // No bulk zeroing: a freshly ftruncate'd file reads as zeros, and
         // leaving the pages untouched keeps them sparse - no page-cache
-        // allocation, no flash writeback for the ~960 KiB nobody may ever
+        // allocation, no flash writeback for the ~4.8 MiB nobody may ever
         // use. Only the header and the reserved slot 0 are written; waiter
         // nodes come from the lazy pool (header.node_fresh), so the node
         // area needs no initialization at all. Zeroed memory gives every
@@ -760,7 +760,7 @@ fn region() -> Result<&'static Region, Error> {
 /// next_scan high bit: set once the allocation cursor has wrapped around
 /// the table. Until then, slots at or above the cursor have never been
 /// handed out (sparse zero pages), so sweep_dead must not read them —
-/// scanning the whole table would fault ~640 KB of untouched slot pages
+/// scanning the whole table would fault ~4.5 MB of untouched slot pages
 /// into RSS and defeat the lazy-init layout.
 const SCAN_WRAPPED: u32 = 0x8000_0000;
 

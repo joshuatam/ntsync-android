@@ -23,7 +23,7 @@ argument if given, else `$NTSYNC_SHM`, else `$TMPDIR/ntsync_userspace.shm`
 (the caller is expected to export `TMPDIR`; Termux does this for every
 process, so all Wine processes automatically share the region). First opener
 creates and initializes the file under `flock`; later processes just `mmap`
-it. Capacity is 16384 objects plus an 8192-entry shared waiter-node pool.
+it. Capacity is 65536 objects plus an 8192-entry shared waiter-node pool.
 
 `NTSYNC_SHM` exists for containerized setups (e.g. GameNative) where
 wineserver and game processes run with different `TMPDIR`s and would
@@ -341,7 +341,7 @@ always pass `--test-threads=1` for comparable numbers, and compare only
 baselines recorded on the same machine.
 
 Current facts this suite pins down: the shm region file is
-983,120 B (~960 KiB: 16384 slots x 40 B + 8192 waiter nodes x 40 B), but
+5,046,360 B (~4.8 MiB: 65536 slots x 72 B + 8192 waiter nodes x 40 B), but
 thanks to lazy init it starts sparse — ~16 kB mapped RSS at init,
 growing only as objects and waiters actually arrive. The signaled-wait
 fast path takes zero voluntary context switches (no syscalls).
